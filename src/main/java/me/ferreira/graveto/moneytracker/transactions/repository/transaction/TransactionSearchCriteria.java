@@ -1,4 +1,4 @@
-package me.ferreira.graveto.moneytracker.transactions.repository;
+package me.ferreira.graveto.moneytracker.transactions.repository.transaction;
 
 import java.time.LocalDate;
 import java.util.Set;

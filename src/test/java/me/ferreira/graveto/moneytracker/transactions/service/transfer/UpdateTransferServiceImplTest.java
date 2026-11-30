@@ -21,7 +21,7 @@ import me.ferreira.graveto.moneytracker.categories.domain.Category;
 import me.ferreira.graveto.moneytracker.categories.service.CategoryService;
 import me.ferreira.graveto.moneytracker.transactions.domain.Transaction;
 import me.ferreira.graveto.moneytracker.transactions.domain.TransactionType;
-import me.ferreira.graveto.moneytracker.transactions.repository.TransactionRepository;
+import me.ferreira.graveto.moneytracker.transactions.repository.transaction.TransactionRepository;
 import me.ferreira.graveto.moneytracker.transactions.service.transfer.command.UpdateTransferCommand;
 import me.ferreira.graveto.moneytracker.transactions.service.transfer.impl.TransferServiceImpl;
 import me.ferreira.graveto.moneytracker.transactions.service.transfer.payload.TransferResult;

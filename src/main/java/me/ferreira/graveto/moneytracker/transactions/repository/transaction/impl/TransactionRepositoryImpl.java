@@ -1,4 +1,4 @@
-package me.ferreira.graveto.moneytracker.transactions.repository.impl;
+package me.ferreira.graveto.moneytracker.transactions.repository.transaction.impl;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -12,10 +12,10 @@ import me.ferreira.graveto.moneytracker.transactions.domain.TransactionStatus;
 import me.ferreira.graveto.moneytracker.transactions.domain.TransactionType;
 import me.ferreira.graveto.moneytracker.transactions.domain.projection.CategoryAggregateProjection;
 import me.ferreira.graveto.moneytracker.transactions.domain.projection.MonthlyAggregateProjection;
-import me.ferreira.graveto.moneytracker.transactions.repository.TransactionJpaRepository;
-import me.ferreira.graveto.moneytracker.transactions.repository.TransactionRepository;
-import me.ferreira.graveto.moneytracker.transactions.repository.TransactionSearchCriteria;
-import me.ferreira.graveto.moneytracker.transactions.repository.TransactionsSpecs;
+import me.ferreira.graveto.moneytracker.transactions.repository.transaction.TransactionJpaRepository;
+import me.ferreira.graveto.moneytracker.transactions.repository.transaction.TransactionRepository;
+import me.ferreira.graveto.moneytracker.transactions.repository.transaction.TransactionSearchCriteria;
+import me.ferreira.graveto.moneytracker.transactions.repository.transaction.TransactionsSpecs;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.PredicateSpecification;

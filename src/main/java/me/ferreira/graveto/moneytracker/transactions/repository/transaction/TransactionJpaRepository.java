@@ -1,4 +1,4 @@
-package me.ferreira.graveto.moneytracker.transactions.repository;
+package me.ferreira.graveto.moneytracker.transactions.repository.transaction;
 
 import java.math.BigDecimal;
 import java.util.List;
