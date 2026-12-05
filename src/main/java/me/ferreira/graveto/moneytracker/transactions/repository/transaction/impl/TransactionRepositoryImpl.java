@@ -1,6 +1,5 @@
 package me.ferreira.graveto.moneytracker.transactions.repository.transaction.impl;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -12,6 +11,7 @@ import me.ferreira.graveto.moneytracker.transactions.domain.TransactionStatus;
 import me.ferreira.graveto.moneytracker.transactions.domain.TransactionType;
 import me.ferreira.graveto.moneytracker.transactions.domain.projection.CategoryAggregateProjection;
 import me.ferreira.graveto.moneytracker.transactions.domain.projection.MonthlyAggregateProjection;
+import me.ferreira.graveto.moneytracker.transactions.domain.projection.TransactionGroupAggregateProjection;
 import me.ferreira.graveto.moneytracker.transactions.repository.transaction.TransactionJpaRepository;
 import me.ferreira.graveto.moneytracker.transactions.repository.transaction.TransactionRepository;
 import me.ferreira.graveto.moneytracker.transactions.repository.transaction.TransactionSearchCriteria;
@@ -50,23 +50,18 @@ public class TransactionRepositoryImpl implements TransactionRepository {
 
   @Override
   public List<Transaction> findAllBySidFromAccountAndStatus(final Set<UUID> sids, final UUID accountSid,
-                                                   final TransactionStatus transactionStatus) {
+                                                            final TransactionStatus transactionStatus) {
     return repository.findAllBySidFromAccountAndStatus(sids, accountSid, transactionStatus);
   }
 
   @Override
-  public Long countByTransactionGroup(final TransactionGroup transactionGroup) {
-    return repository.countByTransactionGroup(transactionGroup);
+  public Long countByTransactionGroupForUser(final TransactionGroup transactionGroup, final UUID userSid) {
+    return repository.countByTransactionGroupForUser(transactionGroup, userSid);
   }
 
   @Override
   public List<Transaction> findAllByCorrelationId(final UUID correlationId) {
     return repository.findAllByCorrelationId(correlationId);
-  }
-
-  @Override
-  public BigDecimal calculateBalance(final Long accountId, final TransactionStatus transactionStatus) {
-    return repository.calculateBalance(accountId, transactionStatus);
   }
 
   @Override
@@ -90,6 +85,12 @@ public class TransactionRepositoryImpl implements TransactionRepository {
                                                                        final TransactionStatus status,
                                                                        final TransactionType type) {
     return repository.calculateCategoryAggregates(year, accountSid, status, type);
+  }
+
+  @Override
+  public List<TransactionGroupAggregateProjection> generateTransactionGroupAggregates(
+      final List<TransactionGroup> transactionGroups, final UUID userSid) {
+    return repository.generateTransactionGroupAggregates(transactionGroups, userSid);
   }
 
 }

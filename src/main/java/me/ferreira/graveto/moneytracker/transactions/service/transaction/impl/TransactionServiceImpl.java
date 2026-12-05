@@ -23,6 +23,7 @@ import me.ferreira.graveto.moneytracker.transactions.domain.TransactionStatus;
 import me.ferreira.graveto.moneytracker.transactions.domain.TransactionType;
 import me.ferreira.graveto.moneytracker.transactions.domain.projection.CategoryAggregateProjection;
 import me.ferreira.graveto.moneytracker.transactions.domain.projection.MonthlyAggregateProjection;
+import me.ferreira.graveto.moneytracker.transactions.domain.projection.TransactionGroupAggregateProjection;
 import me.ferreira.graveto.moneytracker.transactions.repository.transaction.TransactionRepository;
 import me.ferreira.graveto.moneytracker.transactions.repository.transaction.TransactionSearchCriteria;
 import me.ferreira.graveto.moneytracker.transactions.service.TransactionService;
@@ -31,6 +32,7 @@ import me.ferreira.graveto.moneytracker.transactions.service.transaction.command
 import me.ferreira.graveto.moneytracker.transactions.service.transaction.command.FindAllTransactionsCommand;
 import me.ferreira.graveto.moneytracker.transactions.service.transaction.command.GenerateCategoryAggregateCommand;
 import me.ferreira.graveto.moneytracker.transactions.service.transaction.command.GenerateMonthlyAggregateCommand;
+import me.ferreira.graveto.moneytracker.transactions.service.transaction.command.GenerateTransactionGroupAggregateCommand;
 import me.ferreira.graveto.moneytracker.transactions.service.transaction.command.UpdateTransactionCommand;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
@@ -98,14 +100,14 @@ public class TransactionServiceImpl implements TransactionService {
   @Override
   @Transactional(readOnly = true)
   public List<Transaction> findAllBySidFromAccountAndStatus(final Set<UUID> sids, final UUID accountSid,
-                                                   final TransactionStatus transactionStatus) {
+                                                            final TransactionStatus transactionStatus) {
     return transactionRepository.findAllBySidFromAccountAndStatus(sids, accountSid, transactionStatus);
   }
 
   @Override
   @Transactional(readOnly = true)
-  public Long countByTransactionGroup(final TransactionGroup transactionGroup) {
-    return transactionRepository.countByTransactionGroup(transactionGroup);
+  public Long countByTransactionGroupForUser(final TransactionGroup transactionGroup, final UUID userSid) {
+    return transactionRepository.countByTransactionGroupForUser(transactionGroup, userSid);
   }
 
   @Override
@@ -212,6 +214,15 @@ public class TransactionServiceImpl implements TransactionService {
 
     return transactionRepository.calculateCategoryAggregates(command.year(), command.accountSid(),
         TransactionStatus.ACTIVE, TransactionType.EXPENSE);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<TransactionGroupAggregateProjection> generateTransactionGroupAggregates(
+      final GenerateTransactionGroupAggregateCommand command) {
+
+    return transactionRepository.generateTransactionGroupAggregates(command.transactionGroups(),
+        command.userSid());
   }
 
   private void validateSameTypeOnCategory(final TransactionType categoryTransactionType,

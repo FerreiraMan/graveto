@@ -343,6 +343,29 @@ public class AssignToGroupIT extends MoneyTrackerBaseIntegrationTest {
     assertThat(visibleGroupSids(userSid)).isEmpty();
   }
 
+  @Test
+  void shouldCountOnlyTransactionsOfTheCallersAccountsInTheTotal() {
+    // Arrange
+    final UUID userSid = UUID.randomUUID();
+    final UUID otherMemberSid = UUID.randomUUID();
+    final Account sharedAccount = createAccount(userSid, otherMemberSid);
+    final Account otherMembersPrivateAccount = createAccount(otherMemberSid);
+    final TransactionGroup household = createGroup("Household", otherMemberSid, sharedAccount);
+    transactionGroupAccountRepository.save(TransactionGroupAccount.create(household, otherMembersPrivateAccount));
+    createTransaction(otherMembersPrivateAccount, household);
+    final Transaction first = createTransaction(sharedAccount, null);
+    final Transaction second = createTransaction(sharedAccount, null);
+
+    // Act & Assert
+    assign(userSid, bySid(sharedAccount, household.getSid(), false, first))
+        .statusCode(200)
+        .body("totalTransactions", is(1));
+
+    assign(otherMemberSid, bySid(sharedAccount, household.getSid(), false, second))
+        .statusCode(200)
+        .body("totalTransactions", is(3));
+  }
+
   private ValidatableResponse assign(final UUID userSid, final AssignToGroupRequestDto request) {
     return given()
         .header("Authorization", "Bearer " + userSid)

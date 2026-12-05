@@ -5,6 +5,9 @@ import lombok.AllArgsConstructor;
 import me.ferreira.graveto.moneytracker.transactions.domain.TransactionGroup;
 import me.ferreira.graveto.moneytracker.transactions.repository.transactiongroup.TransactionGroupJpaRepository;
 import me.ferreira.graveto.moneytracker.transactions.repository.transactiongroup.TransactionGroupRepository;
+import me.ferreira.graveto.moneytracker.transactions.repository.transactiongroup.TransactionGroupSearchCriteria;
+import me.ferreira.graveto.moneytracker.transactions.repository.transactiongroup.TransactionGroupSpecs;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -22,6 +25,11 @@ public class TransactionGroupRepositoryImpl implements TransactionGroupRepositor
   public List<TransactionGroup> findOldestByName(final String name,
                                                  final List<TransactionGroup> visibleGroups) {
     return repository.findOldestByName(name, visibleGroups);
+  }
+
+  @Override
+  public Page<TransactionGroup> findAll(final TransactionGroupSearchCriteria searchCriteria) {
+    return repository.findAll(TransactionGroupSpecs.buildSpecification(searchCriteria), searchCriteria.pageable());
   }
 
 }

@@ -1,6 +1,5 @@
 package me.ferreira.graveto.moneytracker.transactions.repository.transaction;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -12,6 +11,7 @@ import me.ferreira.graveto.moneytracker.transactions.domain.TransactionType;
 import me.ferreira.graveto.moneytracker.transactions.domain.Transaction_;
 import me.ferreira.graveto.moneytracker.transactions.domain.projection.CategoryAggregateProjection;
 import me.ferreira.graveto.moneytracker.transactions.domain.projection.MonthlyAggregateProjection;
+import me.ferreira.graveto.moneytracker.transactions.domain.projection.TransactionGroupAggregateProjection;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
@@ -30,9 +30,6 @@ public interface TransactionJpaRepository
 
   Page<Transaction> findAllByAccountId(final Long accountId, final Pageable pageable);
 
-  @Query(value = "SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t WHERE t.account.id = ?1 AND t.status = ?2")
-  BigDecimal calculateBalance(final Long accountId, final TransactionStatus transactionStatus);
-
   @Override
   @NonNull
   @EntityGraph(attributePaths = {Transaction_.CATEGORY})
@@ -45,8 +42,9 @@ public interface TransactionJpaRepository
   List<Transaction> findAllBySidFromAccountAndStatus(final Set<UUID> sids, final UUID accountSid,
                                                      final TransactionStatus transactionStatus);
 
-  @Query(value = "SELECT COUNT(t) FROM Transaction t WHERE t.transactionGroup = ?1")
-  Long countByTransactionGroup(final TransactionGroup transactionGroup);
+  @Query(value = "SELECT COUNT(t) FROM Transaction t WHERE t.transactionGroup = ?1 " +
+      "AND t.account.id IN (SELECT m.account.id FROM AccountMembership m WHERE m.userSid = ?2)")
+  Long countByTransactionGroupForUser(final TransactionGroup transactionGroup, final UUID userSid);
 
   @Query(value =
       "SELECT EXTRACT(YEAR FROM t.occurredAt) AS year, EXTRACT(MONTH FROM t.occurredAt) AS month, " +
@@ -62,14 +60,28 @@ public interface TransactionJpaRepository
       "SUM(t.amount) AS totalAmount " +
       "FROM Transaction t " +
       "JOIN t.category c " +
-      "WHERE EXTRACT(YEAR FROM t.occurredAt) = :year " +
-      "AND t.account.sid = :accountSid " +
-      "AND t.status = :status " +
-      "AND t.type = :type " +
+      "WHERE EXTRACT(YEAR FROM t.occurredAt) = ?1 " +
+      "AND t.account.sid = ?2 " +
+      "AND t.status = ?3 " +
+      "AND t.type = ?4 " +
       "AND c.isInternal = false " +
-      "GROUP BY EXTRACT(MONTH FROM t.occurredAt), c.sid")
+      "GROUP BY month, c.sid")
   List<CategoryAggregateProjection> calculateCategoryAggregates(final int year, final UUID accountSid,
                                                                 final TransactionStatus status,
                                                                 final TransactionType type);
+
+  @Query(value = "SELECT t.transactionGroup.sid AS groupSid, " +
+      "t.currency AS currency, " +
+      "t.type AS type, " +
+      "MIN(t.occurredAt) AS firstTransactionDate, " +
+      "MAX(t.occurredAt) AS lastTransactionDate, " +
+      "SUM(t.amount) AS totalAmount, " +
+      "COUNT(t) AS numberOfTransactions " +
+      "FROM Transaction t " +
+      "WHERE t.transactionGroup IN ?1 " +
+      "AND t.account.id IN (SELECT m.account.id FROM AccountMembership m WHERE m.userSid = ?2) " +
+      "GROUP BY t.transactionGroup.sid, t.currency, t.type")
+  List<TransactionGroupAggregateProjection> generateTransactionGroupAggregates(
+      final List<TransactionGroup> transactionGroups, final UUID userSid);
 
 }

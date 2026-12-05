@@ -9,7 +9,9 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
+import me.ferreira.graveto.common.jpa.BaseEntity_;
 import me.ferreira.graveto.common.web.exception.common.BusinessRuleViolationException;
+import me.ferreira.graveto.common.web.exception.common.InvalidRequestException;
 import me.ferreira.graveto.common.web.exception.moneytracker.TransactionGroupNotFoundException;
 import me.ferreira.graveto.moneytracker.accounts.domain.Account;
 import me.ferreira.graveto.moneytracker.accounts.domain.MembershipRole;
@@ -18,16 +20,26 @@ import me.ferreira.graveto.moneytracker.transactions.domain.GroupAssignmentOutco
 import me.ferreira.graveto.moneytracker.transactions.domain.Transaction;
 import me.ferreira.graveto.moneytracker.transactions.domain.TransactionGroup;
 import me.ferreira.graveto.moneytracker.transactions.domain.TransactionGroupAccount;
+import me.ferreira.graveto.moneytracker.transactions.domain.TransactionGroup_;
 import me.ferreira.graveto.moneytracker.transactions.domain.TransactionStatus;
 import me.ferreira.graveto.moneytracker.transactions.repository.transactiongroup.TransactionGroupRepository;
+import me.ferreira.graveto.moneytracker.transactions.repository.transactiongroup.TransactionGroupSearchCriteria;
 import me.ferreira.graveto.moneytracker.transactions.repository.transactiongroupaccount.TransactionGroupAccountRepository;
 import me.ferreira.graveto.moneytracker.transactions.service.TransactionGroupService;
 import me.ferreira.graveto.moneytracker.transactions.service.TransactionService;
+import me.ferreira.graveto.moneytracker.transactions.service.transaction.command.GenerateTransactionGroupAggregateCommand;
 import me.ferreira.graveto.moneytracker.transactions.service.transactiongroup.command.AssignToGroupCommand;
+import me.ferreira.graveto.moneytracker.transactions.service.transactiongroup.command.FindAllGroupsCommand;
 import me.ferreira.graveto.moneytracker.transactions.service.transactiongroup.command.UngroupCommand;
+import me.ferreira.graveto.moneytracker.transactions.service.transactiongroup.impl.GroupAggregateAccumulator.GroupAggregate;
 import me.ferreira.graveto.moneytracker.transactions.service.transactiongroup.payload.AssignToGroupDetails;
 import me.ferreira.graveto.moneytracker.transactions.service.transactiongroup.payload.GroupConflict;
+import me.ferreira.graveto.moneytracker.transactions.service.transactiongroup.payload.GroupDetails;
 import me.ferreira.graveto.moneytracker.transactions.service.transactiongroup.payload.UngroupDetails;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,10 +47,29 @@ import org.springframework.transaction.annotation.Transactional;
 @AllArgsConstructor
 public class TransactionGroupServiceImpl implements TransactionGroupService {
 
+  private static final Set<String> SORTABLE_PROPERTIES = Set.of(TransactionGroup_.NAME, BaseEntity_.CREATED_AT);
+
   private final AccountService accountService;
   private final TransactionService transactionService;
   private final TransactionGroupRepository transactionGroupRepository;
   private final TransactionGroupAccountRepository transactionGroupAccountRepository;
+
+  @Override
+  @Transactional(readOnly = true)
+  public Page<GroupDetails> findAll(final FindAllGroupsCommand command) {
+
+    requireSupportedSort(command.pageable());
+
+    final Page<TransactionGroup> transactionGroups = transactionGroupRepository
+        .findAll(TransactionGroupSearchCriteria.from(command, withStableSort(command.pageable())));
+
+    final Map<UUID, GroupAggregate> aggregates = transactionGroups.isEmpty() ? Map.of() :
+        GroupAggregateAccumulator.accumulate(transactionService.generateTransactionGroupAggregates(
+            new GenerateTransactionGroupAggregateCommand(command.userSid(), transactionGroups.getContent())));
+
+    return transactionGroups.map(group ->
+        toGroupDetails(group, aggregates.getOrDefault(group.getSid(), GroupAggregate.EMPTY)));
+  }
 
   @Override
   @Transactional
@@ -65,7 +96,7 @@ public class TransactionGroupServiceImpl implements TransactionGroupService {
         applyToAll(transactionList, t -> t.assignToGroup(transactionGroup));
 
     final Long totalTransactions =
-        transactionService.countByTransactionGroup(transactionGroup);
+        transactionService.countByTransactionGroupForUser(transactionGroup, userSid);
 
     return new AssignToGroupDetails(
         transactionGroup.getSid(),
@@ -188,6 +219,36 @@ public class TransactionGroupServiceImpl implements TransactionGroupService {
 
     transactions.forEach(t -> counts.merge(change.apply(t), 1, Integer::sum));
     return counts;
+  }
+
+  private void requireSupportedSort(final Pageable pageable) {
+
+    pageable.getSort().forEach(order -> {
+      if (!SORTABLE_PROPERTIES.contains(order.getProperty())) {
+        throw new InvalidRequestException(
+            "Unsupported sort property [%s] when listing transaction groups.".formatted(order.getProperty()),
+            "Groups can only be sorted by name or createdAt.");
+      }
+    });
+  }
+
+  private Pageable withStableSort(final Pageable pageable) {
+
+    return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+        pageable.getSort().and(Sort.by(TransactionGroup_.ID)));
+  }
+
+  private GroupDetails toGroupDetails(final TransactionGroup group, final GroupAggregate aggregate) {
+
+    return new GroupDetails(
+        group.getSid(),
+        group.getName(),
+        group.getCreatedAt(),
+        aggregate.transactionCount(),
+        aggregate.firstTransactionDate(),
+        aggregate.lastTransactionDate(),
+        aggregate.totals()
+    );
   }
 
 }
