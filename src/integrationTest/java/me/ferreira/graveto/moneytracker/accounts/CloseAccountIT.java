@@ -12,7 +12,7 @@ import me.ferreira.graveto.moneytracker.accounts.domain.Account;
 import me.ferreira.graveto.moneytracker.accounts.domain.AccountStatus;
 import me.ferreira.graveto.moneytracker.accounts.repository.AccountRepository;
 import me.ferreira.graveto.moneytracker.config.MoneyTrackerBaseIntegrationTest;
-import me.ferreira.graveto.moneytracker.transactions.repository.TransactionRepository;
+import me.ferreira.graveto.moneytracker.transactions.repository.transaction.TransactionRepository;
 import me.ferreira.graveto.moneytracker.utils.AccountTestFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

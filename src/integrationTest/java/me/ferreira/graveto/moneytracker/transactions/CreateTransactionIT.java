@@ -15,7 +15,7 @@ import me.ferreira.graveto.moneytracker.categories.service.command.FindAllCatego
 import me.ferreira.graveto.moneytracker.config.MoneyTrackerBaseIntegrationTest;
 import me.ferreira.graveto.moneytracker.transactions.domain.Transaction;
 import me.ferreira.graveto.moneytracker.transactions.domain.TransactionType;
-import me.ferreira.graveto.moneytracker.transactions.repository.TransactionRepository;
+import me.ferreira.graveto.moneytracker.transactions.repository.transaction.TransactionRepository;
 import me.ferreira.graveto.moneytracker.transactions.web.dto.request.CreateTransactionRequestDto;
 import me.ferreira.graveto.moneytracker.utils.AccountTestFactory;
 import org.junit.jupiter.api.Test;

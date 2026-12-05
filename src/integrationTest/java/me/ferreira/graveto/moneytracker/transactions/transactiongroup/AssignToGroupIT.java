@@ -31,7 +31,7 @@ import me.ferreira.graveto.moneytracker.transactions.domain.TransactionGroup;
 import me.ferreira.graveto.moneytracker.transactions.domain.TransactionGroupAccount;
 import me.ferreira.graveto.moneytracker.transactions.domain.TransactionStatus;
 import me.ferreira.graveto.moneytracker.transactions.domain.TransactionType;
-import me.ferreira.graveto.moneytracker.transactions.repository.TransactionRepository;
+import me.ferreira.graveto.moneytracker.transactions.repository.transaction.TransactionRepository;
 import me.ferreira.graveto.moneytracker.transactions.repository.transactiongroup.TransactionGroupRepository;
 import me.ferreira.graveto.moneytracker.transactions.repository.transactiongroupaccount.TransactionGroupAccountRepository;
 import me.ferreira.graveto.moneytracker.transactions.web.dto.request.transactiongroup.AssignToGroupRequestDto;
@@ -341,6 +341,29 @@ public class AssignToGroupIT extends MoneyTrackerBaseIntegrationTest {
         .body("detail", is("Unable to process the request due to missing or deleted transactions."));
 
     assertThat(visibleGroupSids(userSid)).isEmpty();
+  }
+
+  @Test
+  void shouldCountOnlyTransactionsOfTheCallersAccountsInTheTotal() {
+    // Arrange
+    final UUID userSid = UUID.randomUUID();
+    final UUID otherMemberSid = UUID.randomUUID();
+    final Account sharedAccount = createAccount(userSid, otherMemberSid);
+    final Account otherMembersPrivateAccount = createAccount(otherMemberSid);
+    final TransactionGroup household = createGroup("Household", otherMemberSid, sharedAccount);
+    transactionGroupAccountRepository.save(TransactionGroupAccount.create(household, otherMembersPrivateAccount));
+    createTransaction(otherMembersPrivateAccount, household);
+    final Transaction first = createTransaction(sharedAccount, null);
+    final Transaction second = createTransaction(sharedAccount, null);
+
+    // Act & Assert
+    assign(userSid, bySid(sharedAccount, household.getSid(), false, first))
+        .statusCode(200)
+        .body("totalTransactions", is(1));
+
+    assign(otherMemberSid, bySid(sharedAccount, household.getSid(), false, second))
+        .statusCode(200)
+        .body("totalTransactions", is(3));
   }
 
   private ValidatableResponse assign(final UUID userSid, final AssignToGroupRequestDto request) {

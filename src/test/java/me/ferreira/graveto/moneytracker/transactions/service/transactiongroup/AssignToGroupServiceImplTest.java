@@ -3,6 +3,7 @@ package me.ferreira.graveto.moneytracker.transactions.service.transactiongroup;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -27,10 +28,10 @@ import me.ferreira.graveto.moneytracker.transactions.domain.TransactionStatus;
 import me.ferreira.graveto.moneytracker.transactions.repository.transactiongroup.TransactionGroupRepository;
 import me.ferreira.graveto.moneytracker.transactions.repository.transactiongroupaccount.TransactionGroupAccountRepository;
 import me.ferreira.graveto.moneytracker.transactions.service.TransactionService;
-import me.ferreira.graveto.moneytracker.transactions.service.command.transactiongroup.AssignToGroupCommand;
-import me.ferreira.graveto.moneytracker.transactions.service.impl.TransactionGroupServiceImpl;
-import me.ferreira.graveto.moneytracker.transactions.service.payload.AssignToGroupDetails;
-import me.ferreira.graveto.moneytracker.transactions.service.payload.GroupConflict;
+import me.ferreira.graveto.moneytracker.transactions.service.transactiongroup.command.AssignToGroupCommand;
+import me.ferreira.graveto.moneytracker.transactions.service.transactiongroup.impl.TransactionGroupServiceImpl;
+import me.ferreira.graveto.moneytracker.transactions.service.transactiongroup.payload.AssignToGroupDetails;
+import me.ferreira.graveto.moneytracker.transactions.service.transactiongroup.payload.GroupConflict;
 import me.ferreira.graveto.moneytracker.utils.AccountUtils;
 import me.ferreira.graveto.moneytracker.utils.TransactionGroupUtils;
 import org.assertj.core.api.InstanceOfAssertFactories;
@@ -175,7 +176,7 @@ public class AssignToGroupServiceImplTest {
     when(transactionGroupAccountRepository.findAllVisibleToUser(userSid)).thenReturn(List.of(other, target));
     when(transactionGroupAccountRepository.findByTransactionGroupAndAccount(target, account))
         .thenReturn(Optional.of(new TransactionGroupAccount()));
-    when(transactionService.countByTransactionGroup(target)).thenReturn(1L);
+    when(transactionService.countByTransactionGroupForUser(target, userSid)).thenReturn(1L);
 
     // Act
     final AssignToGroupDetails details = service.assignToGroup(command);
@@ -204,7 +205,7 @@ public class AssignToGroupServiceImplTest {
     when(transactionGroupRepository.save(any(TransactionGroup.class))).thenAnswer(inv -> inv.getArgument(0));
     when(transactionGroupAccountRepository.findByTransactionGroupAndAccount(any(), any()))
         .thenReturn(Optional.empty());
-    when(transactionService.countByTransactionGroup(any())).thenReturn(2L);
+    when(transactionService.countByTransactionGroupForUser(any(), eq(userSid))).thenReturn(2L);
 
     // Act
     final AssignToGroupDetails details = service.assignToGroup(command);
@@ -222,7 +223,7 @@ public class AssignToGroupServiceImplTest {
     assertThat(linkCaptor.getValue().getAccount()).isSameAs(account);
 
     assertThat(transactions).allSatisfy(t -> assertThat(t.getTransactionGroup()).isSameAs(created));
-    verify(transactionService).countByTransactionGroup(created);
+    verify(transactionService).countByTransactionGroupForUser(created, userSid);
 
     assertThat(details.groupSid()).isEqualTo(created.getSid());
     assertThat(details.groupName()).isEqualTo("Algarve");
@@ -271,7 +272,7 @@ public class AssignToGroupServiceImplTest {
     when(transactionGroupRepository.findOldestByName("Algarve", visible)).thenReturn(List.of(existing));
     when(transactionGroupAccountRepository.findByTransactionGroupAndAccount(existing, account))
         .thenReturn(Optional.of(new TransactionGroupAccount()));
-    when(transactionService.countByTransactionGroup(existing)).thenReturn(4L);
+    when(transactionService.countByTransactionGroupForUser(existing, userSid)).thenReturn(4L);
 
     // Act
     final AssignToGroupDetails details = service.assignToGroup(command);
@@ -300,7 +301,7 @@ public class AssignToGroupServiceImplTest {
     when(transactionGroupRepository.findOldestByName("Algarve", List.of(target))).thenReturn(List.of(target));
     when(transactionGroupAccountRepository.findByTransactionGroupAndAccount(target, account))
         .thenReturn(Optional.of(new TransactionGroupAccount()));
-    when(transactionService.countByTransactionGroup(target)).thenReturn(2L);
+    when(transactionService.countByTransactionGroupForUser(target, userSid)).thenReturn(2L);
 
     // Act
     final AssignToGroupDetails details = service.assignToGroup(command);
@@ -397,7 +398,7 @@ public class AssignToGroupServiceImplTest {
     when(transactionGroupRepository.findOldestByName("Algarve", visible)).thenReturn(List.of(target));
     when(transactionGroupAccountRepository.findByTransactionGroupAndAccount(target, account))
         .thenReturn(Optional.of(new TransactionGroupAccount()));
-    when(transactionService.countByTransactionGroup(target)).thenReturn(3L);
+    when(transactionService.countByTransactionGroupForUser(target, userSid)).thenReturn(3L);
 
     // Act
     final AssignToGroupDetails details = service.assignToGroup(command);
